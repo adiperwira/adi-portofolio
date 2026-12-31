@@ -119,7 +119,7 @@ export const PORTFOLIO_DATA = {
       'My process moves from stakeholder discovery and BRD/FSD to BPMN workflows, ERDs, and API contracts. I carry the intent through acceptance criteria, traceability, and UAT—so what gets delivered matches what the business needs.',
     ],
     philosophy: 'Clarity is a system requirement.',
-    portrait: '/public/images/E3ADE714-96FD-4AE1-ADC9-C7E42C686B76.PNG',
+    portrait: '/images/E3ADE714-96FD-4AE1-ADC9-C7E42C686B76.PNG',
     portraitAlt: 'Portrait of Adi Porto',
     portraitLabel: 'ANALYST PROFILE / PHOTO PENDING',
     capabilities: [
