@@ -1,0 +1,34 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Contact from '../../components/Contact.astro';
+import Field from '../../components/Field.astro';
+import SystemDiagram from '../../components/SystemDiagram.astro';
+import { PORTFOLIO_DATA as data } from '../../data/site';
+export function getStaticPaths(){return data.projects.map((project,index)=>({params:{slug:project.slug},props:{project,index}}));}
+const {project,index}=Astro.props;
+const heroImage = 'detailImage' in project ? project.detailImage : project.image;
+const detailTitle = 'detailTitle' in project ? project.detailTitle : project.title;
+const illustrations = 'illustrationSection' in project ? project.illustrationSection : undefined;
+const pending = 'status' in project && project.status === data.detail.development;
+const previous=data.projects[(index-1+data.projects.length)%data.projects.length];
+const next=data.projects[(index+1)%data.projects.length];
+---
+<Layout title={`${detailTitle} — ${data.name}`} description={project.description}>
+<main id="main">
+  <section class="case-header section-shell" id="top"><a class="back-link mono" href="/#projects">← {data.detail.back}</a><div class="case-heading"><div><span class="mono orange">0{index+1} / {project.category}</span><h1>{detailTitle}<span class="orange">.</span></h1></div><p>{project.description}</p></div>{!pending && <div class="case-facts">{[{label:data.detail.role,value:project.role},{label:data.detail.year,value:project.year},{label:data.detail.stack,value:project.stack.join(' / ')},{label:data.detail.client,value:project.client}].map(f=><div><span class="mono">{f.label}</span><p>{f.value}</p></div>)}</div>}</section>
+  {pending ? <section class="development-state section-shell"><span class="mono development-label"><span class="status-dot"></span>{data.detail.statusLabel}</span><h2>{data.detail.development}<span class="orange">.</span></h2><span class="development-cross" aria-hidden="true">+</span></section> : <>
+  <div class="case-hero">{'interactiveGraph' in project ? <Field graph={project.interactiveGraph} heading={project.diagram.label} hint={data.hero.fieldHint} id="project-flow" /> : heroImage ? <img src={heroImage} alt={project.alt} width="1200" height="800" fetchpriority="high" /> : <SystemDiagram model={project.diagram} title={project.title} />}</div>
+  <section class="deliverables section-shell"><h2 class="mono">{data.detail.deliverables}</h2><ul>{project.deliverables.map((item,i)=><li><span class="mono orange">0{i+1}</span>{item}</li>)}</ul></section>
+  <section class="requirements section-shell"><h2>{data.detail.requirements}</h2><ol>{project.requirements.map(item=><li>{item}</li>)}</ol></section>
+  <section class="case-story section-shell">{[{title:data.detail.challenge,body:project.challenge},{title:data.detail.solution,body:project.solution},{title:data.detail.outcome,body:project.outcome}].map((item,i)=><article><span class="mono orange">0{i+1}</span><h2>{item.title}</h2><p>{item.body}</p></article>)}</section>
+  {(project.artifacts.length > 0 || project.gallery.length > 0) && <section class="case-gallery section-shell" aria-label={data.detail.gallery}>{project.artifacts.map(artifact=><SystemDiagram model={artifact} title={artifact.label.split(" / ")[1]} />)}{project.gallery.map((image,i)=><img src={image} alt={project.galleryAlts[i]} loading="lazy" width="1200" height="800" />)}</section>}
+  {illustrations && <section class="warehouse-stories section-shell" aria-labelledby="warehouse-title">
+    <div class="warehouse-heading"><div><p class="mono warehouse-label">{illustrations.label}</p><h2 id="warehouse-title">{illustrations.title}</h2></div><p>{illustrations.description}</p></div>
+    <div class="warehouse-grid">{illustrations.items.map((item,index)=><figure><div class="warehouse-image"><img src={item.image} alt={item.alt} width="1200" height="800" loading="lazy" decoding="async" /></div><figcaption><span class="mono warehouse-index">0{index+1}</span><h3>{item.title}</h3><p>{item.description}</p></figcaption></figure>)}</div>
+    <p class="warehouse-note mono">{illustrations.note}</p>
+  </section>}
+  </>}
+  <nav class="project-pagination section-shell" aria-label={data.detail.navigation}><a href={`/projects/${previous.slug}/`}><span class="mono">← {data.detail.previous}</span><strong>{previous.title}</strong></a><a href={`/projects/${next.slug}/`}><span class="mono">{data.detail.next} →</span><strong>{next.title}</strong></a></nav>
+  <Contact />
+</main>
+</Layout>

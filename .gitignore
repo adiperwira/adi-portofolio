@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.astro/
+.DS_Store
+
+# Local environment and reference material (not part of the portfolio)
+.env
+.env.*
+!.env.example
+docs/NATA-Asset-Models-Contracts/
+docs/NATA-Asset-Models-Contracts.zip

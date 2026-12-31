@@ -1,0 +1,46 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import { PORTFOLIO_DATA as data } from '../data/site';
+import '../styles/global.css';
+const { title = data.title, description = data.description } = Astro.props;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} /><meta name="theme-color" content="#121416" />
+    <meta property="og:title" content={title} /><meta property="og:description" content={description} /><meta property="og:type" content="website" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@400;500;600&amp;family=JetBrains+Mono:wght@400&amp;display=swap" rel="stylesheet" />
+    <title>{title}</title><ClientRouter />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">{data.ui.skip}</a>
+    <header class="header">
+      <a class="logo" href="/" aria-label={`${data.name} — ${data.ui.home}`}>
+        <span class="logo-mark" aria-hidden="true">{data.initials}<span class="logo-registration">®</span></span>
+        <span class="logo-wordmark" aria-hidden="true">{data.brandLabel}</span>
+      </a>
+      <nav aria-label={data.ui.mainNavigation} id="navigation">{data.nav.map((item, i) => <a href={item.href}><span class="nav-index">0{i + 1}</span>{item.label}</a>)}</nav>
+      <div class="availability"><span class="status-dot"></span>{data.status}</div>
+      <button class="menu-toggle" aria-label={data.ui.menu} aria-expanded="false" aria-controls="navigation"><span></span><span></span></button>
+    </header>
+    <slot />
+    <footer class="footer"><span>{data.footer.copyright}</span><span>{data.footer.credit}</span><a href="#top">{data.footer.top} ↑</a></footer>
+    <script>
+      function setupNavigation() {
+        const toggle = document.querySelector<HTMLButtonElement>('.menu-toggle');
+        const nav = document.querySelector('#navigation');
+        toggle?.addEventListener('click', () => { const open = toggle.getAttribute('aria-expanded') !== 'true'; toggle.setAttribute('aria-expanded', String(open)); nav?.classList.toggle('is-open', open); });
+        nav?.querySelectorAll('a').forEach(link => link.addEventListener('click', () => { toggle?.setAttribute('aria-expanded', 'false'); nav.classList.remove('is-open'); }));
+        const sections = document.querySelectorAll('section[id]');
+        const observer = new IntersectionObserver(entries => entries.forEach(entry => { if (entry.isIntersecting) document.querySelectorAll('nav a').forEach(link => link.classList.toggle('active', link.getAttribute('href') === '/#' + entry.target.id)); }), { rootMargin: '-20% 0px -55% 0px' });
+        sections.forEach(section => observer.observe(section));
+        document.addEventListener('astro:before-swap', () => observer.disconnect(), { once: true });
+      }
+      document.addEventListener('astro:page-load', setupNavigation);
+    </script>
+  </body>
+</html>

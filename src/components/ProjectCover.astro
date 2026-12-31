@@ -1,0 +1,12 @@
+---
+interface Props { title: string; cover: { mark: string; label: string }; status: string; }
+const { title, cover, status } = Astro.props;
+---
+<svg class="system-diagram project-cover" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" role="img" aria-label={`${title} — ${status}`}>
+  <rect width="1200" height="800" fill="#171b1f" />
+  <g stroke="#233d4d" fill="none"><path d="M60 80H1140M60 720H1140M60 80V720M1140 80V720M600 80V720"/><circle cx="860" cy="380" r="175"/><circle cx="860" cy="380" r="120"/><path d="M650 380H1070M860 170V590"/></g>
+  <text x="100" y="143" fill="#91a2ac" font-family="monospace" font-size="16" letter-spacing="3">{cover.label}</text>
+  <text x="88" y="480" fill="#eaecf0" font-family="'Space Grotesk',sans-serif" font-size="235" font-weight="500" letter-spacing="-18">{cover.mark}</text>
+  <path d="M1028 205h14v14h-14Z" fill="#fe7f2d"/><path d="M846 380h28M860 366v28" stroke="#fe7f2d" stroke-width="2"/>
+  <text x="100" y="665" fill="#fe7f2d" font-family="monospace" font-size="17" letter-spacing="2">{status.toUpperCase()}</text>
+</svg>

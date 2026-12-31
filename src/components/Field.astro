@@ -1,0 +1,99 @@
+---
+import { PORTFOLIO_DATA as data } from '../data/site';
+interface GraphNode { id: string; kind: string; role: string; x: number; y: number; path: string[]; }
+interface Props { graph?: { label: string; live: string; pinned: string; inspect: string; initial: string; feedback: string[]; feedbackLabel: string; fallback: string; nodes: GraphNode[]; edges: string[][] }; heading?: string; hint?: string; id?: string; }
+const { graph = data.graph, heading = data.hero.field, hint = data.hero.fieldHint, id = 'field' } = Astro.props;
+---
+<div class="field-wrap system-field" data-graph={JSON.stringify(graph)}>
+  <div class="field-label mono"><span class="tiny-cross">+</span>{heading}<span class="field-live"><span id="graph-status">{graph.live}</span><i></i></span></div>
+  <canvas id={id} aria-hidden="true"></canvas>
+  <div class="graph-stage" role="group" aria-label={graph.label}>
+    {graph.nodes.map((node,index) => <button class="graph-node mono" data-node={node.id} style={`--nx:${node.x*100}%;--ny:${node.y*100}%`} aria-controls="node-inspector" aria-pressed={node.id===graph.initial}><span class="sdlc-step" aria-hidden="true">0{index+1}</span><span class="node-port"></span>{node.id}<span class="sr-only"> — {node.role}</span></button>)}
+    {graph.feedbackLabel && <span class="sdlc-feedback mono">{graph.feedbackLabel}</span>}
+  </div>
+  <div id="node-inspector" class="node-inspector" aria-live="polite" aria-atomic="true"><div class="inspector-top mono"><span>{graph.inspect}</span><span id="node-kind">{graph.nodes.find(n=>n.id===graph.initial)?.kind}</span></div><strong class="mono" id="node-name">{graph.initial}</strong><p id="node-role">{graph.nodes.find(n=>n.id===graph.initial)?.role}</p></div>
+  <div class="field-bottom mono"><span>{hint}</span><span>↗</span></div>
+  <noscript><p class="graph-fallback">{graph.fallback}</p></noscript>
+</div>
+<script>
+function initGraph() {
+  const wrap=document.querySelector<HTMLElement>('.system-field');
+  const canvas=wrap?.querySelector<HTMLCanvasElement>('canvas');
+  const ctx=canvas?.getContext('2d');
+  if(!wrap||!canvas||!ctx)return;
+  type GraphNode={id:string;kind:string;role:string;x:number;y:number;path:string[]};
+  const graph=JSON.parse(wrap.dataset.graph!) as {nodes:GraphNode[];edges:string[][];initial:string;live:string;pinned:string;feedback:string[]};
+  const nodes=graph.nodes.map(node=>({...node,dx:0,dy:0,button:wrap.querySelector<HTMLButtonElement>(`[data-node="${node.id}"]`)!}));
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  let width=0,height=0,frame=0,visible=false,clock=0,last=0,selected=graph.initial,pinned:string|null=null,px=-1000,py=-1000;
+  const disposers:(()=>void)[]=[];
+  function listen(target:EventTarget,type:string,handler:EventListener){target.addEventListener(type,handler);disposers.push(()=>target.removeEventListener(type,handler));}
+  function inspect(id:string){
+    selected=id;
+    const node=nodes.find(node=>node.id===id)!;
+    wrap!.querySelector('#node-name')!.textContent=node.id;
+    wrap!.querySelector('#node-kind')!.textContent=node.kind;
+    wrap!.querySelector('#node-role')!.textContent=node.role;
+    wrap!.querySelector('#graph-status')!.textContent=pinned?graph.pinned:graph.live;
+    nodes.forEach(item=>{item.button.setAttribute('aria-pressed',String(item.id===pinned));item.button.classList.toggle('node-active',item.id===id);});
+    if(reduced.matches)paint();
+  }
+  function position(node:typeof nodes[number]){return{x:width*node.x+node.dx,y:65+(height-219)*node.y+node.dy};}
+  function paint(time=0){
+    const delta=last?Math.min(time-last,40):16;last=time;clock+=delta;
+    ctx!.clearRect(0,0,width,height);
+    ctx!.fillStyle='#233d4d';
+    for(let x=15;x<width;x+=22)for(let y=54;y<height-142;y+=22){ctx!.fillRect(x,y,1,1);}
+    nodes.forEach(node=>{
+      const baseX=width*node.x,baseY=65+(height-219)*node.y;
+      const distance=Math.hypot(px-baseX,py-baseY);
+      const strength=!reduced.matches&&distance<150?Math.max(0,1-distance/150)*.09:0;
+      node.dx+=((px-baseX)*strength-node.dx)*.12;node.dy+=((py-baseY)*strength-node.dy)*.12;
+      node.button.style.setProperty('--dx',`${node.dx.toFixed(2)}px`);node.button.style.setProperty('--dy',`${node.dy.toFixed(2)}px`);
+    });
+    const path=nodes.find(node=>node.id===selected)!.path;
+    graph.edges.forEach(([from,to],i)=>{
+      const source=nodes.find(node=>node.id===from),target=nodes.find(node=>node.id===to);if(!source||!target)return;
+      const a=position(source),b=position(target),mid=(a.x+b.x)/2;
+      const feedback=from===graph.feedback[0]&&to===graph.feedback[1];
+      const route=feedback
+        ? [a,{x:width*.055,y:a.y},{x:width*.055,y:b.y},b]
+        : [a,{x:mid,y:a.y},{x:mid,y:b.y},b];
+      const points=route.filter((point,index)=>index===0||Math.hypot(point.x-route[index-1].x,point.y-route[index-1].y)>1);
+      // Clip each end at the button boundary so arrowheads remain visible.
+      const first=points.find(point=>Math.hypot(point.x-a.x,point.y-a.y)>1);
+      const beforeEnd=[...points].reverse().find(point=>Math.hypot(point.x-b.x,point.y-b.y)>1);
+      if(first){const horizontal=Math.abs(first.x-a.x)>1;const offset=(horizontal?source.button.offsetWidth:source.button.offsetHeight)/2+5;const length=Math.hypot(first.x-a.x,first.y-a.y);points[0]={x:a.x+(first.x-a.x)/length*offset,y:a.y+(first.y-a.y)/length*offset};}
+      if(beforeEnd){const horizontal=Math.abs(beforeEnd.x-b.x)>1;const offset=(horizontal?target.button.offsetWidth:target.button.offsetHeight)/2+7;const length=Math.hypot(beforeEnd.x-b.x,beforeEnd.y-b.y);points[points.length-1]={x:b.x+(beforeEnd.x-b.x)/length*offset,y:b.y+(beforeEnd.y-b.y)/length*offset};}
+      const active=path.some((id,index)=>id===from&&path[index+1]===to)||(feedback&&selected===graph.feedback[0]);
+      ctx!.beginPath();points.forEach((p,index)=>index?ctx!.lineTo(p.x,p.y):ctx!.moveTo(p.x,p.y));ctx!.strokeStyle=active?'#fe7f2d':'#233d4d';ctx!.lineWidth=active?1.5:1;ctx!.setLineDash(feedback?[4,5]:[]);ctx!.stroke();ctx!.setLineDash([]);
+      const end=points[points.length-1];
+      const previous=[...points].reverse().find(point=>Math.hypot(point.x-end.x,point.y-end.y)>1);
+      if(previous){const angle=Math.atan2(end.y-previous.y,end.x-previous.x);ctx!.beginPath();ctx!.moveTo(end.x-5*Math.cos(angle-.55),end.y-5*Math.sin(angle-.55));ctx!.lineTo(end.x,end.y);ctx!.lineTo(end.x-5*Math.cos(angle+.55),end.y-5*Math.sin(angle+.55));ctx!.stroke();}
+      // Progress pulses use elapsed time rather than frame count.
+      if(active){
+        const lengths=points.slice(1).map((p,index)=>Math.hypot(p.x-points[index].x,p.y-points[index].y));
+        const total=lengths.reduce((sum,n)=>sum+n,0);
+        let progress=(reduced.matches ? .55 : ((clock/2300+i*.23)%1))*total;
+        for(let j=0;j<lengths.length;j++){if(progress<=lengths[j]&&lengths[j]>0){const t=progress/lengths[j],a=points[j],b=points[j+1];ctx!.fillStyle='#fe7f2d';ctx!.fillRect(a.x+(b.x-a.x)*t-2.5,a.y+(b.y-a.y)*t-2.5,5,5);break;}progress-=lengths[j];}
+      }
+    });
+    if(visible&&!document.hidden&&!reduced.matches)frame=requestAnimationFrame(paint);
+  }
+  function start(){cancelAnimationFrame(frame);last=0;if(visible&&!document.hidden)paint();}
+  nodes.forEach(node=>{
+    listen(node.button,'pointerenter',()=>{if(!pinned)inspect(node.id);});
+    listen(node.button,'focus',()=>{if(!pinned)inspect(node.id);});
+    listen(node.button,'click',()=>{pinned=pinned===node.id?null:node.id;inspect(node.id);});
+  });
+  listen(wrap,'pointermove',((event:PointerEvent)=>{const rect=canvas.getBoundingClientRect();px=event.clientX-rect.left;py=event.clientY-rect.top;if(!pinned){const nearest=nodes.map(node=>({node,distance:Math.hypot(px-position(node).x,py-position(node).y)})).sort((a,b)=>a.distance-b.distance)[0];if(nearest.distance<75&&nearest.node.id!==selected)inspect(nearest.node.id);}}) as EventListener);
+  listen(wrap,'pointerleave',()=>{px=py=-1000;if(!pinned)inspect(graph.initial);});
+  listen(wrap,'keydown',((event:KeyboardEvent)=>{if(event.key==='Escape'){pinned=null;inspect(graph.initial);}}) as EventListener);
+  listen(document,'visibilitychange',start);listen(reduced,'change',()=>{nodes.forEach(node=>{node.dx=node.dy=0;});start();});
+  const resize=new ResizeObserver(()=>{width=canvas.clientWidth;height=canvas.clientHeight;const dpr=Math.min(devicePixelRatio||1,2);canvas.width=width*dpr;canvas.height=height*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);start();});resize.observe(canvas);
+  const intersection=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;start();});intersection.observe(wrap);
+  inspect(selected);
+  document.addEventListener('astro:before-swap',()=>{cancelAnimationFrame(frame);resize.disconnect();intersection.disconnect();disposers.forEach(dispose=>dispose());},{once:true});
+}
+document.addEventListener('astro:page-load',initGraph);
+</script>

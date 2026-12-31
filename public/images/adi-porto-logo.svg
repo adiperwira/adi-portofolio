@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 76 48" fill="none">
+  <!-- Geometric AP: an architectural A and a chamfered P. -->
+  <g stroke="#EAECF0" stroke-width="5.5" stroke-linecap="square" stroke-linejoin="miter">
+    <path d="M6 39 19 9h6l13 30M12 27h20"/>
+    <path d="M46 39V9h14l8 8v7l-8 7H46"/>
+  </g>
+  <path d="m60 9 8 8" stroke="#FE7F2D" stroke-width="5.5" stroke-linecap="square"/>
+</svg>

@@ -1,0 +1,90 @@
+import { chromium } from '@playwright/test';
+import assert from 'node:assert/strict';
+const browser=await chromium.launch({channel:'chrome',headless:true});
+const context=await browser.newContext({permissions:['clipboard-read','clipboard-write']});
+const page=await context.newPage();
+const errors=[];page.on('pageerror',e=>errors.push(e.message));
+try {
+  for(const width of [1440,768,390,320]){
+    await page.setViewportSize({width,height:900});
+    await page.goto('http://127.0.0.1:4321/');
+    await page.waitForLoadState('networkidle');
+    assert.equal(await page.title(),'Adi Porto — System Analyst');
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`Homepage overflow at ${width}`);
+    assert.equal(await page.locator('.project').count(),5);
+    assert.equal(await page.locator('.graph-node').count(),7);
+    assert.equal(await page.locator('.availability').innerText(),'OPEN FOR ANALYSIS');
+    await page.locator('[data-node="DESIGN"]').hover();
+    assert.equal(await page.locator('#node-name').innerText(),'DESIGN');
+    await page.locator('[data-node="MAINTAIN"]').click();
+    assert.equal(await page.locator('#node-name').innerText(),'MAINTAIN');
+    assert.equal(await page.locator('#graph-status').innerText(),'PINNED');
+    await page.locator('[data-node="DESIGN"]').hover();
+    assert.equal(await page.locator('#node-name').innerText(),'MAINTAIN');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#node-name').innerText(),'ANALYZE');
+    await page.locator('[data-node="DESIGN"]').focus();
+    await page.keyboard.press('Enter');
+    assert.equal(await page.locator('[data-node="DESIGN"]').getAttribute('aria-pressed'),'true');
+    await page.keyboard.press('Escape');
+    await page.locator('[data-node="DESIGN"]').blur();
+    await page.mouse.move(0,0);
+    await page.locator('.project').last().scrollIntoViewIfNeeded();
+    await page.locator('.project img').evaluateAll(async images => { await Promise.all(images.map(image => image.decode())); });
+    await page.evaluate(()=>scrollTo(0,0));
+    if(width===1440)await page.screenshot({path:'/private/tmp/adi-portfolio-desktop.png',fullPage:true});
+    if(width===390){
+      await page.locator('.menu-toggle').click();
+      assert.equal(await page.locator('.menu-toggle').getAttribute('aria-expanded'),'true');
+      await page.locator('#navigation a').filter({hasText:'Projects'}).click();
+      assert.equal(await page.locator('.menu-toggle').getAttribute('aria-expanded'),'false');
+      await page.screenshot({path:'/private/tmp/adi-portfolio-mobile.png',fullPage:true});
+    }
+  }
+  await page.locator('.project').first().click();
+  await page.waitForURL('**/projects/nata-asset/');
+  assert.equal(await page.locator('main h1').innerText(),'NATA Asset.');
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'NATA detail overflow');
+  assert.equal(await page.locator('#project-flow').count(),1);
+  assert.equal(await page.locator('.case-hero .graph-node').count(),6);
+  await page.locator('[data-node="KATALOG"]').click();
+  assert.equal(await page.locator('#node-name').innerText(),'KATALOG');
+  await page.locator('[data-node="REGISTRASI"]').hover();
+  assert.equal(await page.locator('#node-name').innerText(),'KATALOG');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#node-name').innerText(),'PENGELUARAN');
+  assert.ok((await page.locator('.case-story').innerText()).includes('200 tag'));
+  assert.equal(await page.locator('.requirements li').count(),5);
+  assert.equal(await page.locator('.case-gallery').count(),0);
+  assert.equal(await page.locator('.warehouse-stories img').count(),3);
+  await page.locator('.warehouse-stories').scrollIntoViewIfNeeded();
+  await page.locator('.warehouse-stories img').evaluateAll(async images=>Promise.all(images.map(image=>image.decode())));
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Illustration section overflow on mobile');
+  for (const [slug,title] of [['mynusapala','MyNusapala (Smart Parking)'],['navi','NAVI (Vision Intelligence)'],['nadi','NADI (Device Intelligence)'],['naia','NAIA (AI Agent)']]) {
+    await page.locator('.project-pagination a').last().click();
+    await page.waitForURL(`**/projects/${slug}/`);
+    assert.equal(await page.locator('main h1').innerText(),title+'.');
+    assert.equal(await page.locator('.development-state h2').innerText(),'On Development.');
+    assert.equal(await page.locator('.case-story, .case-facts, .case-hero').count(),0);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${slug} page overflow`);
+  }
+  assert.equal(await page.locator('.socials a').first().getAttribute('href'),'https://www.linkedin.com/in/gema-adi-perwira/');
+  assert.equal(await page.locator('.email-link').getAttribute('href'),'mailto:gemaadi9@gmail.com');
+  await page.locator('.back-link').click();
+  await page.waitForURL('**/#projects');
+  assert.equal(await page.locator('#field').count(),1);
+  await page.locator('.copy-button').click();
+  await page.waitForFunction(()=>document.querySelector('.copy-button span')?.textContent==='Email copied');
+  assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'gemaadi9@gmail.com');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.reload();
+  await page.waitForLoadState('networkidle');
+  assert.ok(await page.locator('#field').evaluate(canvas=>canvas.width>0));
+  await page.locator('[data-node="DESIGN"]').hover();
+  assert.equal(await page.locator('#node-name').innerText(),'DESIGN');
+  const still=await page.locator('#field').evaluate(canvas=>canvas.toDataURL());
+  await page.waitForTimeout(200);
+  assert.equal(await page.locator('#field').evaluate(canvas=>canvas.toDataURL()),still,'Reduced motion canvas should remain still');
+  assert.deepEqual(errors,[]);
+  console.log('PASS: four viewport widths, mobile menu, all case-study routes, next-project navigation, return navigation, clipboard, reduced motion, node hover/pin/keyboard inspection, static reduced-motion graph, and no browser errors.');
+}finally{await browser.close();}

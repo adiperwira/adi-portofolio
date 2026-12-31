@@ -1,0 +1,32 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Field from '../components/Field.astro';
+import SystemDiagram from '../components/SystemDiagram.astro';
+import Contact from '../components/Contact.astro';
+import ProjectCover from '../components/ProjectCover.astro';
+import { PORTFOLIO_DATA as data } from '../data/site';
+---
+<Layout>
+  <main id="main">
+    <section class="hero section-shell" id="top">
+      <div class="hero-top mono"><span><span class="orange">↳</span> {data.hero.eyebrow}</span><span>{data.hero.index}</span></div>
+      <div class="hero-grid"><div class="hero-copy"><h1>{data.hero.lines.map((line,i) => <span class:list={{'orange':i===2}}>{line}</span>)}</h1><p>{data.hero.intro}</p><a class="primary-button" href="#projects">{data.hero.cta}<span>↗</span></a><a class="secondary-link mono" href="#about">{data.hero.secondary} ↓</a></div><Field /></div>
+      <div class="hero-bottom mono"><span>{data.hero.foot}</span><a href="#about">{data.hero.scroll} <span class="orange">↓</span></a></div>
+    </section>
+    <section id="about" class="section-shell about">
+      <div class="section-label mono"><span>{data.about.number} / {data.about.label}</span><span class="tiny-cross">+</span></div>
+      <div class="about-grid"><div class="about-heading"><h2 class="whitespace-pre-line">{data.about.title}</h2><div class="portrait">{data.about.portrait ? <img src={data.about.portrait} alt={data.about.portraitAlt} loading="lazy" width="420" height="300" /> : <><span class="portrait-mark">{data.initials}<span>®</span></span><span class="portrait-label mono">{data.about.portraitLabel}</span><span class="portrait-cross tl">+</span><span class="portrait-cross br">+</span></>}</div></div><div class="about-copy">{data.about.paragraphs.map(p => <p>{p}</p>)}<p class="philosophy">{data.about.philosophy}<span class="orange"> ↗</span></p><div class="capabilities mono">{data.about.capabilities.map((item,i) => <div><span class="orange">0{i+1}</span>{item}</div>)}</div></div></div>
+    </section>
+    <section id="experience" class="section-shell experience">
+      <div class="section-label mono"><span>{data.experience.number} / {data.experience.label}</span><span class="tiny-cross">+</span></div>
+      <div class="section-heading"><h2 class="whitespace-pre-line">{data.experience.title}</h2><p>{data.experience.note}</p></div>
+      <div class="ledger">{data.experience.items.map((item,i) => <article class="experience-row"><div class="period mono"><span class="orange">0{i+1}</span>{item.period}</div><div><h3>{item.role}</h3><p class="company mono">{item.company}</p></div><div class="impact">{item.context && <p class="experience-context">{item.context}</p>}<p>{item.impact}</p>{item.responsibilities.length > 0 && <ul class="experience-responsibilities">{item.responsibilities.map(responsibility => <li>{responsibility}</li>)}</ul>}{item.project && <a class="experience-project" href={item.project.url} target="_blank" rel="noopener noreferrer">{item.project.label} ↗</a>}</div><span class="row-arrow" aria-hidden="true">↗</span></article>)}</div>
+    </section>
+    <section id="projects" class="section-shell projects">
+      <div class="section-label mono"><span>{data.work.number} / {data.work.label}</span><span>({String(data.projects.length).padStart(2,'0')})</span></div>
+      <div class="section-heading"><h2 class="whitespace-pre-line">{data.work.title}</h2><p>{data.work.note}</p></div>
+      <div class="project-grid">{data.projects.map((project,i) => <a class:list={['project',{'project-featured':i===0}]} href={`/projects/${project.slug}/`} aria-label={`${project.title} — ${data.work.view}`}><div class="project-image">{'cover' in project && project.cover ? <ProjectCover title={project.title} cover={project.cover} status={project.status} /> : project.image ? <img src={project.image} alt={project.alt} width="1200" height="800" loading="lazy"/> : <SystemDiagram model={project.diagram} title={project.title} />}<span class="project-open" aria-hidden="true">↗</span><span class="project-image-index mono">0{i+1} / 0{data.projects.length}</span></div><div class="project-meta"><div><span class="project-category mono">{project.category} / {project.year}</span><h3>{project.title}</h3><p>{project.description}</p></div><span class="project-arrow" aria-hidden="true">↗</span></div></a>)}</div>
+    </section>
+    <Contact />
+  </main>
+</Layout>

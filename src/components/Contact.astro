@@ -1,0 +1,11 @@
+---
+import { PORTFOLIO_DATA as data } from '../data/site';
+---
+<section id="contact" class="contact section-shell">
+  <div class="section-label mono"><span>{data.contact.number} / {data.contact.label}</span><span class="status-dot"></span></div>
+  <div class="contact-grid"><h2 class="whitespace-pre-line">{data.contact.title}<span class="orange">*</span></h2><div class="contact-aside"><p class="whitespace-pre-line">{data.contact.intro}</p><a class="email-link" href={`mailto:${data.email}`}>{data.email}<span>↗</span></a><button class="copy-button mono" data-email={data.email} data-copied={data.contact.copied} data-failed={data.contact.failed}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="8" y="8" width="12" height="12"/><path d="M16 8V4H4v12h4"/></svg><span aria-live="polite">{data.contact.copy}</span></button><div class="socials mono">{data.contact.socials.map(s => <a href={s.url} target="_blank" rel="noopener noreferrer">{s.label} ↗</a>)}</div></div></div>
+  <p class="contact-note mono">{data.contact.note}</p>
+</section>
+<script>
+  document.addEventListener('astro:page-load',() => { const button=document.querySelector<HTMLButtonElement>('.copy-button'); button?.addEventListener('click',async () => { const label=button.querySelector('span')!; const original=label.textContent; try { await navigator.clipboard.writeText(button.dataset.email!); label.textContent=button.dataset.copied!; } catch {label.textContent=button.dataset.failed!;} setTimeout(()=>{if(label.isConnected)label.textContent=original;},3000); }); });
+</script>
