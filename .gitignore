@@ -9,3 +9,8 @@ dist/
 !.env.example
 docs/NATA-Asset-Models-Contracts/
 docs/NATA-Asset-Models-Contracts.zip
+
+# Firebase CLI local state
+.firebase/
+firebase-debug.log
+firebase-debug.*.log
